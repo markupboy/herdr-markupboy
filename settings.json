@@ -1,0 +1,11 @@
+{
+  "zoom": 1,
+  "sounds": {
+    "enabled": true
+  },
+  "minimum_contrast": 1,
+  "theme": "dracula-pro",
+  "font": "Operator Mono",
+  "font_size": 12,
+  "font_weight": 300
+}

@@ -1,0 +1,21 @@
+/*
+!/.gitignore
+!/keys.json
+!/settings.json
+!/programs.json
+!/AGENTS.local.md
+
+!/layouts/
+/layouts/*
+!/layouts/markupboy.json
+
+!/mods/
+/mods/*
+!/mods/gh-inbox/
+!/mods/worktree-key/
+
+# rewritten by Herdr
+gpui-kit.d.ts
+herdr.d.ts
+jsconfig.json
+.DS_Store
