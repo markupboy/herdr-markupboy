@@ -4,10 +4,15 @@
 !/settings.json
 !/programs.json
 !/AGENTS.local.md
+!/README.md
+!/LICENSE
+!/RECIPE.md
+!/preview.png
 
 !/layouts/
 /layouts/*
 !/layouts/markupboy.json
+!/layouts/markupboy.svg
 
 !/mods/
 /mods/*
