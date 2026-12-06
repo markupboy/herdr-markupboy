@@ -17,6 +17,7 @@
 !/mods/
 /mods/*
 !/mods/gh-inbox/
+!/mods/markupboy-tabs/
 !/mods/worktree-key/
 
 # rewritten by Herdr

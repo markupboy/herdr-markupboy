@@ -25,7 +25,7 @@ My layout for [Herdr App](https://herdr.dev): the default layout plus a GitHub p
 Copy these into `~/.config/herdr-app/`:
 
 - `layouts/markupboy.json` and `layouts/markupboy.svg`
-- `mods/gh-inbox/` and `mods/worktree-key/`
+- `mods/gh-inbox/`, `mods/markupboy-tabs/` and `mods/worktree-key/`
 
 Add `"cmd-shift-g": "mod.open:worktree-key"` to the `global` section of your `keys.json`, then run:
 
@@ -43,4 +43,4 @@ herdr-app do layout.switch --name markupboy
 
 ## Credits and license
 
-MIT, see [LICENSE](LICENSE). `layouts/markupboy.json` starts from Herdr App's shipped `main` layout, and `layouts/markupboy.svg` is a copy of its `sheet-tabs` preview. Those parts remain under Herdr App's Apache-2.0 license.
+MIT, see [LICENSE](LICENSE). `layouts/markupboy.json` starts from Herdr App's shipped `main` layout, `mods/markupboy-tabs` is a lightly changed copy of its `sheet-tabs` mod, and `layouts/markupboy.svg` is a copy of its `sheet-tabs` preview. Those parts remain under Herdr App's Apache-2.0 license.

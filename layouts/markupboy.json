@@ -304,7 +304,7 @@
               "id": "tabs",
               "type": "block",
               "content": {
-                "mod": "sheet-tabs"
+                "mod": "markupboy-tabs"
               },
               "window_drag": true
             },

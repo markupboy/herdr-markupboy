@@ -9,7 +9,7 @@ Herdr's default layout with a GitHub pull request inbox in the tab bar and a key
 - Left: a 268px sidebar (44 to 480) with a 46px search row, Spaces and Agents in equal shares (at least 90px each), and a 32px footer.
 - Top of the work area: a 46px row with the tabs, Files and Changes, then a 92px **PRs** button with the PR icon and a count badge (`raised` background, `accent` text). A red `!` shows when the last refresh failed.
 - Below: one sheet with 11px corners on `chrome`, 8px from the right and bottom. Panes have a 32px header and a 15% veil when not focused. Files and Changes open beside them in a 368px panel (280 to 900), hidden at first.
-- The PRs popup is 440 by 580, `chrome`, 12px radius, 1px `border`: a "Pull requests" head with Refresh and GitHub links, then foldable sections: Needs your review (`accent`), Needs your teams' review (`ansi6`), Drafts (`dim`, folded at first), Waiting for reviews or checks (`ansi3`), Needs action (`ansi1`), Ready to merge (`ansi2`). Each heading has a count.
+- The PRs popup is 440 by 580, `chrome`, 12px radius, 1px `border`: a "Pull requests" head with Refresh and GitHub links, then foldable sections: Needs your review (`accent`), Needs your teams' review (`ansi6`, folded at first), Drafts (`dim`, folded at first), Waiting for reviews or checks (`ansi3`), Needs action (`ansi1`), Ready to merge (`ansi2`). Each heading has a count.
 - Each pull request is a card: title, then repo, number, author, age, check or review state, additions and deletions.
 
 ## How it behaves
@@ -23,8 +23,9 @@ Herdr's default layout with a GitHub pull request inbox in the tab bar and a key
 
 ## Built from
 
-- `layouts/markupboy.json`: a clone of `main`. The tabs block became a row holding `sheet-tabs` and `gh-inbox` with `props: {part: "button"}`, both `window_drag`. Theme `dracula-pro`.
-- Shipped mods: `sheet-side`, `sheet-tabs`, `sheet-pane`, `files`, `changes`, `worktree`.
+- `layouts/markupboy.json`: a clone of `main`. The tabs block became a row holding `markupboy-tabs` and `gh-inbox` with `props: {part: "button"}`, both `window_drag`. Theme `dracula-pro`.
+- `mods/markupboy-tabs`: a copy of `sheet-tabs` with no right padding, so Changes and PRs are spaced like Files and Changes.
+- Shipped mods: `sheet-side`, `sheet-pane`, `files`, `changes`, `worktree`.
 - `mods/gh-inbox`: `main.js` is both the button and the popup; `repo.js` finds clones and prepares branches. It runs `gh api graphql`, `git` and `open`, and keeps results and chosen clone folders in shared state.
 - Open worktree opens `worktree` as a dialog with `{folder, machine: null, action: "new", branch}`, or goes to the space already showing that checkout.
 - Review with agent runs `tab.new` with `argv: ["claude"]` and the task `/pr-review <url>`.

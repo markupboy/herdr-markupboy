@@ -60,7 +60,7 @@ export default class GitHubInbox extends View {
     this.button = props()?.part === "button";
     this.error = "";
     this.loading = false;
-    this.folded = { drafts: true };
+    this.folded = { team: true, drafts: true };
     if (checking()) return;
     if (this.button) cx.timer.every(120000, (cx) => { if (window()?.visible) this.refresh(cx); });
     this.refresh(cx);
