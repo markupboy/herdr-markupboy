@@ -17,6 +17,7 @@
 !/mods/
 /mods/*
 !/mods/gh-inbox/
+!/mods/linear-triage/
 !/mods/markupboy-tabs/
 !/mods/worktree-key/
 

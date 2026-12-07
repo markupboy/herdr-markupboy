@@ -321,6 +321,20 @@
                 "px": 92
               },
               "window_drag": true
+            },
+            {
+              "id": "linear-triage",
+              "type": "block",
+              "content": {
+                "mod": "linear-triage",
+                "props": {
+                  "part": "button"
+                }
+              },
+              "size": {
+                "px": 100
+              },
+              "window_drag": true
             }
           ]
         },
