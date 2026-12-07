@@ -1,6 +1,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, closeOverlay, exec, openOverlay, props, run, setShared, settings, shared, theme, window } from "herdr";
+import { pill, section, tab } from "./ui.js";
 import { findClone, chooseClone, prepareBranch, checkoutOf, showCheckout } from "./repo.js";
 
 const QUERY = `
@@ -28,6 +29,11 @@ const SECTIONS = [
   { id: "ready", label: "Ready to merge", color: "ansi2" },
 ];
 
+const TABS = [
+  { id: "review", label: "To review", sections: ["review", "team"] },
+  { id: "mine", label: "My PRs", sections: ["drafts", "waiting", "action", "ready"] },
+];
+
 const checkState = (pr) => pr.commits.nodes[0]?.commit.statusCheckRollup?.state ?? null;
 const failed = (pr) => ["FAILURE", "ERROR"].includes(checkState(pr));
 
@@ -46,14 +52,16 @@ function age(iso) {
 }
 
 function status(pr) {
-  if (pr.mergeable === "CONFLICTING") return ["Conflicts", "ansi1"];
-  if (failed(pr)) return ["Checks failed", "ansi1"];
-  if (pr.reviewDecision === "CHANGES_REQUESTED") return ["Changes requested", "ansi1"];
-  if (checkState(pr) === "PENDING") return ["Checks running", "ansi3"];
-  if (pr.reviewDecision === "APPROVED") return ["Approved", "ansi2"];
-  if (checkState(pr) === "SUCCESS") return ["Checks passed", "ansi2"];
-  return ["", "dim"];
+  if (pr.mergeable === "CONFLICTING") return ["Conflicts", "ansi1", "attention"];
+  if (failed(pr)) return ["Checks failed", "ansi1", "attention"];
+  if (pr.reviewDecision === "CHANGES_REQUESTED") return ["Changes requested", "ansi1", "attention"];
+  if (checkState(pr) === "PENDING") return ["Checks running", "ansi3", "live"];
+  if (pr.reviewDecision === "APPROVED") return ["Approved", "ansi2", "passed"];
+  if (checkState(pr) === "SUCCESS") return ["Checks passed", "ansi2", "passed"];
+  return ["", "dim", "other"];
 }
+
+const MARK = { attention: ["✕", "ansi1"], passed: ["✓", "ansi2"], other: ["–", "dim"] };
 
 export default class GitHubInbox extends View {
   init(_props, cx) {
@@ -61,6 +69,7 @@ export default class GitHubInbox extends View {
     this.error = "";
     this.loading = false;
     this.folded = { team: true, drafts: true };
+    this.tab = "review";
     if (checking()) return;
     if (this.button) cx.timer.every(120000, (cx) => { if (window()?.visible) this.refresh(cx); });
     this.refresh(cx);
@@ -131,42 +140,49 @@ export default class GitHubInbox extends View {
       .child(busy ? glyph.spin(900) : glyph);
   }
 
-  row(pr, section, t) {
-    const [label, color] = status(pr);
-    const key = `${section}-${pr.url}`;
+  row(pr, sectionId, t) {
+    const [label, color, group] = status(pr);
+    const key = `${sectionId}-${pr.url}`;
     const open = () => { exec("open", [pr.url]); closeOverlay(props().overlay); };
-    return v_flex().id(`card-${key}`).mx(10).mb(6).px(12).py(7).gap(2)
-      .bg(t.popover).rounded(9).border(1).border_color(t.popover)
-      .hover((s) => s.border_color(t.accent))
+    const mark = MARK[group];
+    const hovered = this.hovered === key || this.busy?.endsWith(key);
+    return v_flex().id(`card-${key}`).w_full().px(14).py(8).gap(6).flex_none()
+      .hover((s) => s.bg(t.hover))
       .on_hover((inside, cx) => {
         if (inside) this.hovered = key;
         else if (this.hovered === key) this.hovered = null;
         cx.notify();
       })
-      .child(h_flex().w_full().h(24).gap(4).items_center()
-        .child(div().id(`pr-${key}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).cursor_pointer()
+      .child(h_flex().w_full().h(24).gap(10).items_center()
+        .child(div().w(14).flex_none().flex().items_center().justify_center().text_size(14)
+          .child(mark ? div().text_color(t[mark[1]]).child(mark[0])
+            : group === "live" ? svg("mods/workspace-chrome/spinner.svg").size(14).text_color(t.working).spin(900) : ""))
+        .child(div().id(`pr-${key}`).flex_1().min_w(0).truncate().text_size(14).text_color(t.foreground).cursor_pointer()
           .on_click(open).child(pr.title))
-        .when(this.hovered === key || this.busy?.endsWith(key), (el) => el
+        .when(hovered, (el) => el
           .child(this.action(`tree-${key}`, "branch", "Open worktree", () => this.openWorktree(pr), t))
-          .child(this.action(`review-${key}`, "search", "Review with agent", () => this.review(pr), t))))
-      .child(h_flex().id(`meta-${key}`).w_full().gap(8).text_size(11).text_color(t.muted).cursor_pointer()
-        .on_click(open)
-        .child(div().flex_1().min_w(0).truncate().child(`${pr.repository.nameWithOwner.split("/")[1]} #${pr.number} · ${pr.author?.login ?? "ghost"} · ${age(pr.updatedAt)}`))
-        .child(div().text_color(t[color]).child(label))
-        .child(div().text_color(t.ansi2).child(`+${pr.additions}`))
-        .child(div().text_color(t.ansi1).child(`−${pr.deletions}`)));
+          .child(this.action(`review-${key}`, "search", "Review with agent", () => this.review(pr), t)))
+        .when(!hovered, (el) => el
+          .child(div().flex_none().text_size(11).text_color(t.dim).child(`#${pr.number}`))
+          .child(div().flex_none().text_size(11).text_color(t.dim).child(`${age(pr.updatedAt)} ago`))))
+      .child(h_flex().id(`meta-${key}`).w_full().pl(24).gap(6).items_center().flex_wrap().cursor_pointer().on_click(open)
+        .child(pill(t, { label: pr.headRefName, symbol: "branch", code: true }))
+        .when(Boolean(label), (el) => el.child(pill(t, { label, color: t[color] })))
+        .child(pill(t, { label: `+${pr.additions}`, color: t.ansi2 }))
+        .child(pill(t, { label: `−${pr.deletions}`, color: t.ansi1 })))
+      .child(div().pl(24).text_size(11).text_color(t.dim).truncate()
+        .child(`${pr.repository.nameWithOwner} · ${pr.author?.login ?? "ghost"}`));
+  }
+
+  visible(id) {
+    return shared(CACHE)?.[id] ?? [];
   }
 
   section(s, t) {
-    const prs = shared(CACHE)[s.id];
+    const prs = this.visible(s.id);
     const folded = this.folded[s.id];
-    return v_flex().w_full()
-      .child(h_flex().id(`head-${s.id}`).mx(10).px(6).pt(10).pb(8).gap(8).items_center().cursor_pointer().rounded(6)
-        .hover((x) => x.bg(t.hover))
-        .on_click((_e, cx) => { this.folded[s.id] = !folded; cx.notify(); })
-        .child(div().w(10).text_size(10).text_color(t.dim).child(folded ? "▸" : "▾"))
-        .child(div().text_size(12).font_semibold().text_color(t[s.color]).child(s.label))
-        .child(div().text_size(12).text_color(t.dim).child(String(prs.length))))
+    return v_flex().w_full().flex_none()
+      .child(section(t, `head-${s.id}`, s.label, prs.length, t[s.color], folded, (_e, cx) => { this.folded[s.id] = !this.folded[s.id]; cx.notify(); }))
       .when(!folded, (el) => el.children(prs.map((pr) => this.row(pr, s.id, t))));
   }
 
@@ -187,10 +203,17 @@ export default class GitHubInbox extends View {
     if (props()?.overlay) setShared(CLOSED, { id: props().overlay, at: Date.now() });
   }
 
+  // Blocks have a fixed width, so size ours to the button to keep the tab bar spacing even.
+  fit(size) {
+    const px = Math.ceil(size.width / settings().zoom);
+    if (px !== this.width) run("layout.resize", { id: "gh-inbox", px });
+    this.width = px;
+  }
+
   renderButton(t) {
     const count = shared(CACHE)?.review.length;
-    return h_flex().size_full().items_end().child(h_flex().h(36).items_center().child(
-      h_flex().id("prs").h(28).px(9).gap(6).items_center().rounded(7).text_size(12.5).text_color(t.muted)
+    return h_flex().size_full().items_end().child(h_flex().flex_none().h(36).items_center().child(
+      h_flex().id("prs").flex_none().on_size_change((size) => this.fit(size)).h(28).px(9).gap(6).items_center().rounded(7).text_size(12.5).text_color(t.muted)
         .hover((s) => s.bg(t.hover)).cursor_pointer()
         .on_mouse_down("left", (e, cx) => { this.pressedX = e.position.x; this.pressedAt = Date.now(); cx.stop_propagation(); })
         .on_click(() => this.toggle())
@@ -204,17 +227,25 @@ export default class GitHubInbox extends View {
     const t = theme();
     if (this.button) return this.renderButton(t);
     const data = shared(CACHE);
+    const current = TABS.find((x) => x.id === this.tab);
+    const total = (ids) => ids.reduce((n, id) => n + (data?.[id]?.length ?? 0), 0);
+    const sections = SECTIONS.filter((s) => current.sections.includes(s.id)).map((s) => this.section(s, t));
 
-    return v_flex().size_full().bg(t.chrome).rounded(12).border(1).border_color(t.border).pb(8)
-      .child(h_flex().w_full().px(16).pt(14).pb(6).justify_between().items_center()
-        .child(div().text_size(14).font_semibold().text_color(t.foreground).child("Pull requests"))
-        .child(h_flex().gap(10).text_size(12).text_color(t.muted)
-          .child(div().id("reload").cursor_pointer().hover((s) => s.text_color(t.foreground))
-            .on_click((_e, cx) => this.refresh(cx)).child(this.loading ? "Loading…" : "Refresh"))
-          .child(div().id("open-inbox").cursor_pointer().hover((s) => s.text_color(t.foreground))
-            .on_click(() => { exec("open", ["https://github.com/pulls/inbox"]); }).child("GitHub ↗"))))
-      .when(!!this.error, (el) => el.child(div().px(16).pb(6).text_size(11).text_color(t.ansi1).child(this.error)))
-      .child(v_flex().id("sections").w_full().flex_1().min_h(0).overflow_y_scrollbar()
-        .children(data ? SECTIONS.map((s) => this.section(s, t)) : []));
+    return v_flex().size_full().bg(t.background).rounded(10).border(1).border_color(t.border).overflow_hidden()
+      .child(h_flex().w_full().h(38).flex_none().px(14).gap(8).items_center()
+        .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Pull requests"))
+        .child(div().flex_1())
+        .child(div().id("open-inbox").text_size(11).text_color(t.dim).cursor_pointer().hover((s) => s.text_color(t.foreground))
+          .on_click(() => { exec("open", ["https://github.com/pulls/inbox"]); }).child("GitHub ↗"))
+        .child(div().id("reload").size(26).flex_none().flex().items_center().justify_center().rounded(7).border_1().border_color(t.border)
+          .text_size(13).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover))
+          .on_click((_e, cx) => this.refresh(cx)).child(this.loading ? svg("mods/workspace-chrome/spinner.svg").size(12).spin(900) : "⟳")))
+      .child(h_flex().w_full().h(40).flex_none().px(10).gap(4).items_center().border_b(1).border_color(t.border)
+        .children(TABS.map((x) => tab(t, `tab-${x.id}`, x.label, data ? total(x.sections) : null, this.tab === x.id,
+          (cx) => { this.tab = x.id; cx.notify(); }))))
+      .child(v_flex().id("sections").w_full().flex_1().min_h(0).overflow_y_scrollbar().pb(8)
+        .children(sections)
+        .when(data && !sections.length, (el) => el.child(div().p(24).text_size(13).text_color(t.foreground).child("Nothing here."))))
+      .when(!!this.error, (el) => el.child(div().w_full().flex_none().px(14).py(6).border_t(1).border_color(t.border).text_size(11).text_color(t.blocked).truncate().child(this.error)));
   }
 }
